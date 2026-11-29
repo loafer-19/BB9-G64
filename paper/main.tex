@@ -1,0 +1,172 @@
+\documentclass[11pt]{article}
+\usepackage[a4paper,margin=26mm]{geometry}
+\usepackage{amsmath,amssymb,amsthm,url}
+\newtheorem{theorem}{Theorem}
+\newtheorem{lemma}[theorem]{Lemma}
+\newcommand{\A}[2]{A_{#1}(#2)}
+\newcommand{\Pmachine}{\texttt{P6\_G64}}
+\newcommand{\bits}[1]{\mathtt{#1}}
+\newcommand{\rep}{\longrightarrow^{*}}
+\title{A nine-state Turing machine that halts with\\more than Graham's number of ones}
+\author{}
+\date{29 November 2026}
+\begin{document}
+\maketitle
+\begin{abstract}
+An explicit nine-state binary Turing machine, started on a blank tape, halts with more than $G_{3\uparrow\uparrow\uparrow3}$ ones, where $G_{64}$ is Graham's number. The machine repeatedly clears a list of integers and uses the resulting tape to build a longer list. Its length determines both the rank of the next growth operation and the branch taken at the end of the round. A congruence modulo a decreasing power of three determines the first halting round. A Lean~4 formalization connects the list calculation to individual transitions on a tape indexed by the integers.
+\end{abstract}
+
+\section{The machine and its score}
+Let $S(n)$ and $\Sigma(n)$ be the maxima of the running time and the number of ones at halt, respectively, among halting $n$-state binary machines started on an all-zero, two-way infinite tape. These are the time and productivity versions of Rad\'o's busy beaver problem~\cite{rado}. Write $\A{j}{x}=3\uparrow^j x$, with $\A{0}{x}=3x$, $\A{j+1}{0}=1$ and $\A{j+1}{x+1}=\A{j}{\A{j+1}{x}}$. Put $G_0=4$, $G_{i+1}=\A{G_i}{3}$ and $p=\A{3}{3}$. In particular, $G_1=3\uparrow^4 3$.
+
+\begin{theorem}\label{main}
+The following machine \Pmachine{}, started in state A, reaches state I reading a one. Its terminal tape has more than $G_p$ ones. Consequently
+\[
+S(9)\ \ge\ \Sigma(9)\ >\ G_p\ >\ G_{64}.
+\]
+\end{theorem}
+\begin{center}\small
+\begin{tabular}{c|*{9}{c}}
+state & A & B & C & D & E & F & G & H & I\\ \hline
+read 0 & 1RC & 1RA & 0RD & 0LE & 0LF & 1RB & 0LD & 1LG & 1LH\\
+read 1 & 1RA & 0RG & 0LH & 0LD & 1LE & 1LF & 0RA & 0LI & halt
+\end{tabular}
+\end{center}
+Each entry specifies the symbol written, the move and the next state. The undefined slot ends the run before any further write. Counting a final transition that writes one and enters a halt state gives the same score here and adds one step.
+
+The seven-state core comes from \texttt{champ\_231} in Ketchersid's project~\cite{bb7}. Interchanging the names A and B and starting in the new A selects a different blank-tape entry. The former exit C1 now leads to H. Ketchersid also gives a ten-state construction exceeding Graham's number~\cite{bb10}. Here the two added states use the residue of the list length to restart or halt the computation. The theorem gives an explicit witness and leaves open the smallest possible state count.
+
+\newpage
+\section{Clearing a list}
+Write $[q:s]$ for the scanned cell and $X\rep Y$ for reachability in finitely many steps. For a finite list $d=(d_1,\ldots,d_k)$ put
+\[
+D(d)=\prod_{i=1}^{k}\bigl(1^{2d_i}00\bigr),\qquad
+K_T(d;a,b)=0^\infty [\mathrm E:0]\,1^{2b+1}00\,1^{2a}00\,D(d)\,T ,
+\]
+where the product concatenates words in index order. Omit $T$ when it is $10^\infty$. In a list, $0^m$ and $1^m$ denote repeated \emph{digits}. Thus a zero digit still has a two-cell delimiter. The initial run reaches $K((0,1,1,1);4,0)$ after 535 steps. The formal proof checks four consecutive runs of $140,140,140,115$ steps.
+
+The following rules summarize the core scans. Each arrow is valid for any unchanged tail $T$; we suppress that subscript. The letter $d$ below denotes the remaining list.
+\begin{align*}
+ K(d;a,b)&\rep K(d;0,b+3a),\\
+ K((y+1,d);0,b)&\rep K((y,d);0,3b+9),\\
+ K((0^{m+1},y+1,d);0,b)&\rep K((1^m,b+2-m,y,d);1,0)
+ \qquad (b\ge m+1).
+\end{align*}
+The last rule borrows from the first positive digit. Each leading zero consumes a unit of the counter during the outward scan. On the return scan the machine installs the new digits to the left of $y$. The unrestricted tail matters when the same scans are used inside the H/I routine.
+
+Let $f^{[t]}$ denote $t$ iterations, and use truncated subtraction on natural numbers. Define
+\begin{align*}
+ U_0(x)&=3x+9, & W_0(b)&=b,\\
+ U_{j+1}(x)&=U_j^{[x+2-j]}(W_j(3)), & W_{j+1}(b)&=U_j(W_j(b)).
+\end{align*}
+Clearing digit $v$ after $j$ leading zeros replaces $b$ by $U_j^{[v]}(b)$ when $j\le b$. Indeed, at depth zero each decrement applies $U_0$. At depth $j+1$ a borrow creates $j$ unit digits followed by $b+2-j$. Clearing the units, starting with counter $3$, gives $W_j(3)$; clearing the next digit gives $U_{j+1}(b)$. Repeating this argument clears $v$.
+
+Two consequences drive the proof. For $j\ge1$ and $x\ge j$, there is an $e\ge x+2$ with
+\begin{equation}
+  2U_j(x)+9=5\cdot3^{e+1}. \label{exact}
+\end{equation}
+For all $j,x$, $U_j(x)\ge\A{j}{x+3-j}$. For the first identity, $2U_0(x)+9=3(2x+9)$ and $2\cdot3+9=15$, so $U_1$ has the asserted form. At higher depth the final iteration applies the preceding level to an argument large enough for induction, since $U_j(x)\ge x+1$ and $W_j(b)\ge b+j$. For the growth bound one inducts on depth, using $U_j^{[t]}(W_j(3))\ge\A{j+1}{t+1}+j$; the nested induction is given in \texttt{U\_lower}.
+
+\newpage
+\section{The boundary between rounds}
+After clearing a $k$-digit list to counter $B\ge k$, the machine reaches
+\[
+ E(k,N)=0^\infty(10)^{2k-1}11\,00\,1[\mathrm C:1]\,1\,00\,(1100)^N1\,0^\infty,
+ \qquad N=B+1-k .
+\]
+Number these boundary visits starting at $r=1$, writing $k_r,B_r$ for the corresponding length and counter. Thus $k_1=4$. Clearing the three unit digits of the initial list gives $B_1=U_3(U_2(U_1(12)))$. By \eqref{exact} and the growth estimate there is an integer $M$ with
+\begin{equation}
+  2B_1+9=5\cdot3^{M+1},\qquad M>p>64,\qquad B_1\ge M+10 . \label{seed}
+\end{equation}
+Indeed $B_1\ge\A{3}{5}\ge 3^{p+2}$. If $M\le p$, then $5\cdot3^{M+1}<2\cdot3^{p+2}$, a contradiction. The last inequality in \eqref{seed} follows directly from the exact power and $M>64$.
+
+\begin{lemma}[Round transition]\label{round}
+At $E(k,B+1-k)$ suppose $k\ge4$ and $B\ge k+5$. If $3\mid k$, the machine halts with at least $B-k$ ones. Otherwise it reaches the next boundary of length $k'$ with counter $B'$, where
+\[
+3k'+2k=\begin{cases}3B+5 & k\equiv1\pmod3,\\3B+1 & k\equiv2\pmod3.\end{cases}
+\]
+Moreover $B'\ge\A{k'-1}{5}$, $B'\ge k'+5$, and $2B'+9=5\cdot3^{e'+1}$ for some $e'$.
+\end{lemma}
+\begin{proof}
+The transition C1 starts a scan that leaves $m=k-3$ groups to process. In the proof the intermediate tape is
+\[
+ 0^\infty[\mathrm E:0]\,100\,1^{13}0^4(1100)^m111\,0^4R,
+ \qquad R=(1100)^N1\,0^\infty
+\]
+at entry. For $m\ge3$ the machine consumes one pair of leading ones of $R$, adds a positive digit on the left of the encoded tail, and decreases $m$ by three. The first such consumption reduces a unit digit to zero. Subsequent consumptions act on newly added digits of size at least six. At $m=0$ the exit reaches I1 and preserves at least the last $N-1=B-k$ unit blocks. The formal step and exit lemmas in \texttt{GadgetRules.lean} verify these scans directly from the table.
+
+For $k=3t+4$ the exit at $m=1$ returns a list of length $N+t+2$. For $k=3t+5$ the exit at $m=2$ gives $N+t+1$. Substitution of $N=B+1-k$ gives the displayed identities. In both cases the returned list has a nonempty positive prefix, one zero, and $N-1$ unit digits. Each positive digit cleared increases the counter, so before the final unit the counter is at least $k'+1$. Clearing it applies $U_{k'-1}$; the growth bound and \eqref{exact} give the assertions on $B'$. Exhaustion gives the next boundary.
+\end{proof}
+
+\newpage
+\section{The first halting round}
+Three estimates for $j\ge2$ will be used:
+\[
+ \A{j}{5}\ge 9\A{j}{3},\qquad \A{j}{5}\ge3^{j+9},\qquad
+ \A{j}{3}\ge j+9 .
+\]
+They follow from the arrow recursion (see \texttt{Bound.lean} and the growth lemmas in \texttt{Main.lean}). By Lemma~\ref{round}, $k_2=B_1-1\ge M+5$. At every subsequent boundary the estimates give $B_r\ge9(k_r+8)$; either continuing branch thus has $k_{r+1}>k_r$. Also $B_r\ge3^{k_r+8}$. Comparing with $2B_r+9=5\cdot3^{e_r+1}$ gives
+\[
+ 3^{M+2}\mid T_r,\qquad T_r:=2B_r+9,\qquad r\ge2
+\]
+at every such visit. These estimates apply inductively as soon as a new visit is established.
+
+Set $q_r=2k_r+5$. Residues $1,2,0$ of $k_r$ give residues $1,0,2$ of $q_r$, respectively. The two continuing branches become
+\[
+ 3q_{r+1}=3T_r-2q_r+
+ \begin{cases}8&k_r\equiv1\pmod3,\\0&k_r\equiv2\pmod3.\end{cases}
+\]
+Starting with $q_1=13$ gives $q_2=5\cdot3^{M+1}-6\equiv0\pmod3$.
+Hence $q_3=T_2-10\cdot3^M+4\equiv1\pmod3$. In the next step the additive $8$ cancels the contribution of the $4$. Writing $T_i=3^{M+2}d_i$ for $i=2,3$ gives
+\[
+ q_4=3^{M+1}(3d_3-2d_2)+20\cdot3^{M-1}.
+\]
+This cancellation fixes both the duration of the run and its exit residue.
+
+More precisely, for $0\le j\le M-1$ the machine reaches round $4+j$ and
+\begin{equation}
+ q_{4+j}\equiv20(-2)^j3^{M-1-j}\pmod {3^{M+1-j}}. \label{count}
+\end{equation}
+The formula for $q_4$ starts the induction. For $j<M-1$ it gives $3\mid q_{4+j}$, hence $k_{4+j}\equiv2\pmod3$. This supplies the next physical round. The recurrence multiplies the leading term by $-2$ and divides it by three; the error loses one power of three, and $T_{4+j}$ is divisible by $3^{M+2}$. This proves \eqref{count} for $j+1$. At $j=M-1$, reduction modulo three gives $q_{M+3}\equiv20\equiv2$, since $-2\equiv1$. Thus $3\mid k_{M+3}$ and this is precisely the first halting round.
+
+\paragraph{Terminal score.}
+Suppose $k_r\ge G_g+2$ with $r\ge2$. Set $a=\A{k_r-1}{3}$; then $a\ge G_{g+1}$ and $a\ge k_r+8$. The inequalities $B_r\ge9a$ and $3k_{r+1}\ge3B_r+1-2k_r$ give $k_{r+1}\ge G_{g+1}+2$ whenever the machine continues. Since $k_2\ge G_0+2$, the final length $k_F=k_{M+3}$ is at least $G_{M+1}+2$. Lemma~\ref{round} leaves at least $B_F-k_F>k_F>G_p$ ones. From a blank tape each step can create at most one new one. This proves Theorem~\ref{main}.
+
+\newpage
+\section{Checking the formal statement}
+The proof and transition table are available at \url{https://github.com/loafer-19/BB9-G64}. The project uses the standard Lean~4.16.0 distribution. Its top-level statement, in the namespace \texttt{BB9}, is
+\begin{verbatim}
+theorem P6_G64_halts_exceeding_G_pent3 :
+    EX steps c,
+      StdSteps P6_G64 steps stdBlank c AND
+      stdHalted P6_G64 c AND
+      HasAtLeastOnes c.tape (graham (arrow 3 3 3) + 1) AND
+      graham (arrow 3 3 3) < steps
+\end{verbatim}
+Here \texttt{EX} and \texttt{AND} display Lean's existential quantifier and conjunction in ASCII. The tape in this statement has type \texttt{Int -> Bool}; the witness to \texttt{HasAtLeastOnes} is a list of distinct integer positions. The auxiliary representation keeps two streams relative to the head. The lemma \texttt{steps\_toStd} maps its executions to the integer tape while preserving step count. In particular, this theorem bounds the score of a specific machine. Taking maxima gives the busy beaver inequalities.
+
+From the repository root, with the pinned toolchain available, run
+\begin{verbatim}
+cd lean4
+lake build
+\end{verbatim}
+The default target imports the proof and prints the axiom dependencies of its two main results and the equality identifying the transition string. The proof can be inspected in the following order.
+
+\begin{center}\small
+\begin{tabular}{ll}
+\texttt{BB9/TM.lean} & Table, integer tape, local window evaluator, score bound\\
+\texttt{BB9/Bound.lean} & Clearing functions, exact powers, arrow bounds\\
+\texttt{BB9/CoreRules.lean} & Symbolic tape scans and list clearing\\
+\texttt{BB9/GadgetRules.lean} & Entries, exits and three residue cases\\
+\texttt{BB9/Arith3Adic.lean} & Integer divisibility in the countdown\\
+\texttt{BB9/Main.lean} & Startup, reached rounds and terminal score
+\end{tabular}
+\end{center}
+\paragraph{Manuscript preparation.} OpenAI Codex assisted in drafting this exposition from the supplied proof and technical notes.
+
+\begin{thebibliography}{9}
+\bibitem{rado} T.~Rad\'o. On non-computable functions. \emph{Bell System Technical Journal} 41 (1962), 877--884. \url{https://doi.org/10.1002/j.1538-7305.1962.tb00480.x}
+\bibitem{bb7} J.~Ketchersid and contributors. Seven-state machines \texttt{champ\_231} and \texttt{champ\_232}, transition tables and Coq proofs. \url{https://github.com/jeff87654/busy-beaver/tree/main/BB7}
+\bibitem{bb10} J.~Ketchersid and contributors. Ten-state machine \texttt{n1}, analysis and Coq proof. \url{https://github.com/jeff87654/busy-beaver/tree/main/BB10}
+\end{thebibliography}
+\end{document}

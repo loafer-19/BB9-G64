@@ -1,0 +1,6 @@
+name = "bb9_p6"
+version = "0.1.0"
+defaultTargets = ["BB9"]
+
+[[lean_lib]]
+name = "BB9"

@@ -1,0 +1,11 @@
+✔ [2/9] Built BB9.TM
+✔ [3/9] Built BB9.Bound
+✔ [4/9] Built BB9.Arith3Adic
+✔ [5/9] Built BB9.CoreRules
+✔ [6/9] Built BB9.GadgetRules
+✔ [7/9] Built BB9.Main
+ℹ [8/9] Built BB9
+info: .\.\.\.\BB9.lean:8:0: 'BB9.P6_G64_standard_string' does not depend on any axioms
+info: .\.\.\.\BB9.lean:9:0: 'BB9.P6_G64_beats_G64' depends on axioms: [propext, Classical.choice, Quot.sound]
+info: .\.\.\.\BB9.lean:10:0: 'BB9.P6_G64_halts_exceeding_G_pent3' depends on axioms: [propext, Classical.choice, Quot.sound]
+Build completed successfully.
